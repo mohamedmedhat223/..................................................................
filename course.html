@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>React Course - CourseHub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Cairo', sans-serif; }
+        .video-container { position: relative; padding-bottom: 56.25%; height: 0; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        .video-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 16px; }
+        .ad-space { background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 2.5rem; border-radius: 16px; text-align: center; margin: 2rem 0; font-weight: bold; font-size: 1.1rem; box-shadow: 0 15px 35px rgba(102,126,234,0.3); }
+        .progress-bar { transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1); }
+        .lesson { transition: all 0.3s ease; }
+        .lesson:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        .lesson.completed { border-left: 6px solid #10b981; background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); }
+        .lesson.completed::before { content: '✅ مكتمل'; position: absolute; top: 1rem; left: 1rem; background: #10b981; color: white; padding: 0.5rem 1rem; border-radius: 999px; font-size: 0.875rem; font-weight: bold; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+
+<!-- Navigation -->
+<nav class="bg-white/90 backdrop-blur-md shadow-xl sticky top-0 z-50">
+    <div class="max-w-4xl mx-auto px-6 py-4">
+        <div class="flex justify-between items-center">
+            <a href="index.html" class="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent hover:scale-105 transition-transform">📚 CourseHub</a>
+            <span id="userStatusCourse" class="hidden bg-gradient-to-r from-green-400 to-green-500 text-white px-6 py-2 rounded-2xl font-semibold shadow-lg">🔥 تقدمك محفوظ</span>
+        </div>
+    </div>
+</nav>
+
+<main class="max-w-4xl mx-auto px-6 py-16">
+    <!-- Course Header -->
+    <div class="text-center mb-20">
+        <h1 id="courseTitle" class="text-5xl md:text-6xl font-black bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-6 drop-shadow-2xl">جاري التحميل...</h1>
+        <div class="flex flex-wrap items-center justify-center gap-6 text-2xl font-semibold text-gray-700 bg-white/60 px-8 py-4 rounded-3xl backdrop-blur-sm shadow-xl">
+            <span id="lessonCount">-</span>
+            <span>•</span>
+            <span id="totalTime">-</span>
+            <span>•</span>
+            <span id="courseLevel">متوسط</span>
+        </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div id="progressSection" class="mb-20 hidden">
+        <div class="text-center mb-8">
+            <h3 class="text-3xl font-bold text-gray-800 mb-4">📊 تقدمك في الكورس</h3>
+            <div id="progressPercent" class="text-6xl font-black bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-4">0%</div>
+            <div id="completedLessons" class="text-xl text-gray-600">0 من 0 دروس</div>
+        </div>
+        <div class="bg-gray-200/50 backdrop-blur-sm rounded-3xl h-8 overflow-hidden shadow-inner">
+            <div id="progressBar" class="bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 h-8 rounded-3xl shadow-xl" style="width:0%"></div>
+        </div>
+    </div>
+
+    <!-- Lessons Container -->
+    <div id="lessonsContainer" class="space-y-8">
+        <!-- Lessons will load here with ads -->
+    </div>
+
+    <!-- Course Navigation -->
+    <div class="flex justify-between items-center mt-24 pt-16 border-t-4 border-gray-100">
+        <button id="prevBtn" class="px-12 py-5 bg-gray-400 hover:bg-gray-500 text-white font-bold rounded-2xl shadow-lg transform hover:-translate-y-1 transition-all disabled:opacity-50 disabled:cursor-not-allowed text-lg">
+            ← الدرس السابق
+        </button>
+        <div class="text-2xl font-bold text-gray-700">
+            <span id="currentLessonInfo">الدرس 1</span> / <span id="totalLessonsInfo">10</span>
+        </div>
+        <button id="nextBtn" class="px-12 py-5 bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white font-bold rounded-2xl shadow-2xl transform hover:-translate-y-1 transition-all text-lg">
+            الدرس التالي →
+        </button>
+    </div>
+</div>
+
+<script>
+// 🔥 بيانات الكورس الجديد - React Complete
+const urlParams = new URLSearchParams(window.location.search);
+const courseId = urlParams.get('id') || 'react-complete';
+
+const courses = {
+    'react-complete': {
+        title: '⚛️ React.js - الكورس الكامل من الصفر للاحتراف',
+        subtitle: 'كورس شامل يغطي كل ما تحتاجه لإتقان React.js',
+        totalLessons: 10,
+        totalDuration: '4 ساعات و 45 دقيقة',
+        level: 'متوسط',
+        lessons: [
+            {id:1, title:'🎯 مقدمة في React.js وإعداد البيئة', video:'h3VCQjyaLws', duration:'12:45', description:'تعرف على React ولماذا هو الأفضل'},
+            {id:2, title:'📝 JSX - الأساسيات والميزات المتقدمة', video:'h3VCQjyaLws', duration:'15:30', description:'كتابة HTML داخل JavaScript'},
+            {id:3, title:'🔧 Components و Props بالتفصيل', video:'h3VCQjyaLws', duration:'18:20', description:'بناء reusable components'},
+            {id:4, title:'💾 State و useState Hook', video:'h3VCQjyaLws', duration:'20:15', description:'إدارة الحالة داخل الكومبوننت'},
+            {id:5, title:'⚡ useEffect Hook - Lifecycle', video:'h3VCQjyaLws', duration:'22:40', description:'التعامل مع الـ side effects'},
+            {id:6, title:'🎣 Custom Hooks المتقدمة', video:'h3VCQjyaLws', duration:'25:10', description:'كتابة hooks مخصصة'},
+            {id:7, title:'🛣️ React Router v6', video:'h3VCQjyaLws', duration:'28:35', description:'التنقل بين الصفحات'},
+            {id:8, title:'📦 Context API و useContext', video:'h3VCQjyaLws', duration:'30:20', description:'إدارة الحالة العامة'},
+            {id:9, title:'🔥 Redux Toolkit الحديث', video:'h3VCQjyaLws', duration:'35:45', description:'State management المتقدم'},
+            {id:10, title:'📋 React Forms و Validation', video:'h3VCQjyaLws', duration:'27:15', description:'نماذج تفاعلية متقدمة'}
+        ]
+    }
+};
+
+const course = courses[courseId] || courses['react-complete'];
+
+// Load Course Data
+document.getElementById('courseTitle').textContent = course.title;
+document.getElementById('lessonCount').textContent = `${course.totalLessons} درس`;
+document.getElementById('totalTime').textContent = course.totalDuration;
+document.getElementById('courseLevel').textContent = course.level;
+
+// Progress System
+const progressKey = `progress_${courseId}`;
+let userProgress = JSON.parse(localStorage.getItem(progressKey)) || {};
+
+function updateProgressUI() {
+    const completed = Object.values(userProgress).filter(Boolean).length;
+    const percent = Math.round((completed / course.totalLessons) * 100);
+    document.getElementById('progressPercent').textContent = percent + '%';
+    document.getElementById('completedLessons').textContent = `${completed} من ${course.totalLessons} دروس`;
+    document.getElementById('progressBar').style.width = percent + '%';
+    if (percent > 0) document.getElementById('progressSection').classList.remove('hidden');
+}
+
+// Render Lessons
+function renderLessons() {
+    const container = document.getElementById('lessonsContainer');
+    container.innerHTML = '';
+    course.lessons.forEach((lesson, index) => {
+        const isCompleted = userProgress[lesson.id];
+        const lessonDiv = document.createElement('div');
+        lessonDiv.className = `lesson relative p-8 rounded-2xl cursor-pointer ${isCompleted ? 'completed border-l-6 border-green-500' : 'bg-white shadow-lg hover:shadow-2xl'} transition-all`;
+        lessonDiv.innerHTML = `
+            <h3 class="text-2xl font-bold text-gray-800 mb-2">${lesson.title}</h3>
+            <p class="text-gray-600 mb-2">⏱️ ${lesson.duration}</p>
+            <p class="text-gray-700">${lesson.description}</p>
+        `;
+        lessonDiv.onclick = () => loadLesson(lesson.id);
+        container.appendChild(lessonDiv);
+        
+        if ((index + 1) % 3 === 0) {
+            const adDiv = document.createElement('div');
+            adDiv.className = 'ad-space';
+            adDiv.textContent = '📢 إعلان ترويجي';
+            container.appendChild(adDiv);
+        }
+    });
+}
+
+let currentLessonId = 1;
+
+function loadLesson(lessonId) {
+    currentLessonId = lessonId;
+    const lesson = course.lessons.find(l => l.id === lessonId);
+    const webviewUrl = `https://www.youtube.com/embed/${lesson.video}`;
+    document.querySelector('.video-container iframe').src = webviewUrl;
+    document.getElementById('currentLessonInfo').textContent = `الدرس ${lessonId}`;
+    document.getElementById('totalLessonsInfo').textContent = course.totalLessons;
+    updateNavButtons();
+    window.scrollTo(0, 0);
+}
+
+function updateNavButtons() {
+    document.getElementById('prevBtn').disabled = currentLessonId === 1;
+    document.getElementById('nextBtn').disabled = currentLessonId === course.totalLessons;
+}
+
+document.getElementById('prevBtn').addEventListener('click', () => {
+    if (currentLessonId > 1) loadLesson(currentLessonId - 1);
+});
+
+document.getElementById('nextBtn').addEventListener('click', () => {
+    if (currentLessonId < course.totalLessons) loadLesson(currentLessonId + 1);
+});
+
+function markLessonComplete() {
+    userProgress[currentLessonId] = true;
+    localStorage.setItem(progressKey, JSON.stringify(userProgress));
+    updateProgressUI();
+    renderLessons();
+    document.getElementById('userStatusCourse').classList.remove('hidden');
+    setTimeout(() => document.getElementById('userStatusCourse').classList.add('hidden'), 3000);
+}
+
+// Initialize
+renderLessons();
+updateProgressUI();
+loadLesson(1);
+
+// Auto-mark as complete after 2 minutes
+setTimeout(markLessonComplete, 120000);
+</script>
+</body>
+</html>
